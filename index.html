@@ -5,6 +5,23 @@
 <meta name="description" content="Simule as mais-valias da venda do seu imóvel com a NewBroker.">
 <title>Simulador de Mais-Valias | NewBroker</title>
 <script>
+/* Origem do anúncio (Meta): lê ad_id, adset_id, campaign_id e utm_* do endereço e guarda-os durante a visita,
+   para seguirem no webhook. Parâmetros de URL no anúncio: ad_id={{ad.id}}&adset_id={{adset.id}}&campaign_id={{campaign.id}} */
+window.ORIGEM_ANUNCIO = (function(){
+  var CHAVES = ['ad_id','adset_id','campaign_id','utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
+  var guardado = {}, novo = {}, veio = false, r = {};
+  try { guardado = JSON.parse(sessionStorage.getItem('origem_anuncio:SIMULADOR-de-Mais-Valias-New-Broker-Master') || '{}') || {}; } catch(e){}
+  try {
+    var q = new URLSearchParams(window.location.search);
+    CHAVES.forEach(function(k){ var v = (q.get(k) || '').trim().slice(0,200); if (v && v.indexOf('{{') < 0){ novo[k] = v; veio = true; } });
+  } catch(e){}
+  if (veio){ guardado = novo; try { sessionStorage.setItem('origem_anuncio:SIMULADOR-de-Mais-Valias-New-Broker-Master', JSON.stringify(novo)); } catch(e){} }
+  CHAVES.forEach(function(k){ r[k] = String(guardado[k] || ''); });
+  if (!r.ad_id && /^\d{13,20}$/.test(r.utm_content)) r.ad_id = r.utm_content;
+  return r;
+})();
+</script>
+<script>
 /* Pixel Meta da New Broker Master (o mesmo do Simulador Venda de Casa).
    Só carrega depois de o visitante aceitar os cookies. */
 var PIXEL_ID='1362604455287759';
@@ -133,7 +150,7 @@ function mostrarAjudaTel(v,forcar){const h=$('phoneHelp');if(!h)return;if(v.ok){
 $('phone').addEventListener('input',()=>mostrarAjudaTel(validarTelemovel($('phone').value),false));
 function leadPayload(v,r,eventId){const nome=$('name').value.trim(),partes=nome.split(/\s+/),tel=normalizarTel($('phone').value);return{
 name:nome,first_name:partes[0]||'',last_name:partes.slice(1).join(' '),email:$('email').value.trim(),phone:'+'+tel,concelho:$('location').value.trim(),
-origem:ORIGEM,source:'newbroker-mais-valias',pagina_url:location.href,timestamp:new Date().toISOString(),event_id:eventId,
+origem:ORIGEM,source:'newbroker-mais-valias',pagina_url:location.href,ad_id:ORIGEM_ANUNCIO.ad_id,adset_id:ORIGEM_ANUNCIO.adset_id,campaign_id:ORIGEM_ANUNCIO.campaign_id,timestamp:new Date().toISOString(),event_id:eventId,
 consentimento_rgpd:'Sim',consentimento_contacto:$('marketing').checked?'Sim':'Não',
 valor_venda:arred2(v.sale),valor_compra:arred2(v.purchase),ano_compra:v.purchaseYear,ano_venda:v.saleYear,despesas_obras:arred2(v.works),custos_venda:arred2(v.sellCosts),imt_pago:arred2(v.imt),outras_despesas:arred2(v.other),
 reinvestimento_hpp:v.hpp?'Sim':'Não',credito_por_liquidar:arred2(v.debt),valor_a_reinvestir:arred2(v.reinvest),condicoes_reinvestimento:v.hpp&&v.reinvest>0?(v.eligible?'Sim':'Não / não tem a certeza'):'Não aplicável',
